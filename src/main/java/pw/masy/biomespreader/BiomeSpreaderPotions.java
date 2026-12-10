@@ -2,7 +2,6 @@ package pw.masy.biomespreader;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
@@ -13,9 +12,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
-import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.apache.commons.lang3.mutable.MutableInt;
 
@@ -34,8 +31,8 @@ public class BiomeSpreaderPotions {
     /**
      * Creates a biome resolver with the given parameters.
      * <p>
-     *     The biome resolver checks if the given biome can be spread at the biome coordinates
-     *     that are passed to the getNoiseBiome() method of the resolver.
+     *     The biome resolver checks if the given biome can be spread at the block coordinates
+     *     that are passed to the getBiome() method of the resolver.
      * </p>
      *
      * @param counter A counter that is incremented if the biome was changed.
@@ -47,13 +44,10 @@ public class BiomeSpreaderPotions {
      * @return The biome resolver.
      */
     private static BiomeResolver createBiomeResolver(MutableInt counter, final ChunkAccess chunk, final BlockPos center, final int radius, final Holder<Biome> biome, Predicate<Holder<Biome>> filter) {
-        return (x, y, z) -> {
-            final int blockX = QuartPos.toBlock(x);
-            final int blockY = QuartPos.toBlock(y);
-            final int blockZ = QuartPos.toBlock(z);
+        return (blockX, blockY, blockZ) -> {
             final int dX = blockX - center.getX();
             final int dZ = blockZ - center.getZ();
-            final Holder<Biome> generatedBiome = chunk.getNoiseBiome(x, y, z);
+            final Holder<Biome> generatedBiome = chunk.getBiome(blockX, blockY, blockZ);
             if (!filter.test(generatedBiome))
                 return generatedBiome;
 
@@ -104,13 +98,7 @@ public class BiomeSpreaderPotions {
         for (ChunkAccess chunk : chunkList) {
             counter.setValue(0);
             BiomeResolver resolver = createBiomeResolver(counter, chunk, center, radius, biome, (biomeHolder) -> !BiomeSpreader.config.biomeBlacklist.contains(biomeHolder.unwrapKey().map(key -> key.identifier().toString()).orElse("")));
-
-            final int quartMinX = QuartPos.fromBlock(chunk.getPos().getMinBlockX());
-            final int quartMinZ = QuartPos.fromBlock(chunk.getPos().getMinBlockZ());
-            for (int sectionY = level.getMinSectionY(); sectionY <= level.getMaxSectionY(); sectionY++) {
-                final LevelChunkSection section = chunk.getSection(chunk.getSectionIndexFromSectionY(sectionY));
-                section.fillBiomesFromNoise(resolver, quartMinX, QuartPos.fromSection(sectionY), quartMinZ);
-            }
+            chunk.fillBiomes(resolver);
 
             if (counter.intValue() > 0) {
                 chunk.markUnsaved();

@@ -22,10 +22,7 @@ public class BiomeSpreaderConfig {
     }
 
     /**
-     * The radius of the spread biome.
-     * <p>
-     * The actual radius will most likely vary, because biomes are only stored for 4x4x4 cubes.
-     * </p>
+     * The radius of the spread biome in blocks.
      */
     public int radius = 16;
     /**
